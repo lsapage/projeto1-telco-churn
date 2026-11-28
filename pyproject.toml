@@ -38,6 +38,10 @@ default-groups = ["dev", "notebooks"]
 testpaths = ["tests"]
 addopts = ["-v", "--tb=short"]
 
+[tool.coverage.report]
+# o bloco que roda o script pela linha de comando não é chamado nos testes
+exclude_also = ["if __name__ == .__main__.:"]
+
 [tool.taskipy.tasks]
 test = "pytest"
 test-cov = "pytest --cov=telco_churn --cov-report=term-missing"
