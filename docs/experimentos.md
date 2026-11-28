@@ -21,6 +21,8 @@ Cada modelo novo acrescenta uma linha na tabela e uma seção com o que foi obse
 |---|---|---|---|---|---|---|
 | Dummy (`strategy="prior"`) | `02_baseline` | 0,500 | 0,000 | 0,193 | 0,256 | 0,200 |
 | Regressão Logística (baseline) | `02_baseline` | **0,859** | 0,013 | **0,527** | **0,699** | **0,576** |
+| Random Forest (padrão) | `03_modelagem` | 0,838 | 0,010 | 0,491 | 0,651 | 0,524 |
+| MLP (padrão, `early_stopping`) | `03_modelagem` | 0,855 | 0,011 | 0,520 | 0,689 | 0,573 |
 
 ## Observações por modelo
 
@@ -33,6 +35,21 @@ Dá a mesma probabilidade (taxa de churn do treino) a todos os clientes. Confirm
 - No top 20%, a lista tem 70% de acerto e captura 58% da receita em risco, quase 3 vezes a lista sem critério.
 - Pesos mais fortes: dependentes, tempo de casa, sem internet e contrato de 2 anos reduzem o churn; fibra ótica e contrato mês a mês aumentam. Variáveis correlacionadas (`Total Charges` × `Tenure Months`) dividem o efeito, então os pesos indicam tendências, não causas.
 - **É o modelo a ser superado** pelos modelos de árvore e MLP.
+
+### Random Forest — hiperparâmetros padrão
+- `RandomForestClassifier(random_state=42, n_jobs=-1)`: 100 árvores, sem limite de profundidade.
+- **Overfitting**: AUC média de 1,000 nas partes de treino e 0,838 na validação. Sem limite, as árvores crescem até separar cada cliente (profundidade até 29).
+- Abaixo do baseline em todas as métricas: no top 20%, 65% de acerto e 52% da receita em risco (contra 58% da Regressão Logística).
+- Features mais importantes: `Total Charges`, `Monthly Charges` e `Tenure Months`, seguidas de contrato mês a mês, fibra ótica e boleto eletrônico. A importância por impureza favorece numéricas com muitos valores distintos.
+- Candidato natural para tuning (limitar profundidade e tamanho mínimo das folhas).
+
+### MLP — hiperparâmetros padrão
+- `MLPClassifier(early_stopping=True, max_iter=1000, random_state=42)`: uma camada oculta com 100 neurônios.
+- `early_stopping` separa 10% do treino de cada fold e para quando o resultado ali deixa de melhorar (entre 13 e 39 épocas por fold). Diferença treino × validação de apenas 0,006.
+- Empata com o baseline: AUC 0,855 contra 0,859 (diferença menor que o desvio entre folds) e receita @20% de 57% contra 58%.
+
+## Escolha do campeão (antes do tuning)
+**Regressão Logística**, pela maior AUC média na validação cruzada. A MLP fica estatisticamente empatada, mas é mais complexa e menos explicável; o Random Forest padrão perde por overfitting.
 
 ## Ambiente
 Python 3.12, scikit-learn 1.9.1, pandas 3.1.1. Resultados reproduzíveis rodando os notebooks com as seeds fixadas em `config.py` (`SEED = 42`).
