@@ -9,6 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_RAW_PATH = PROJECT_ROOT / "data" / "raw" / "Telco_customer_churn.xlsx"
 DATA_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
 MODELS_DIR = PROJECT_ROOT / "models"
+MODEL_PATH = MODELS_DIR / "churn_model.joblib"  # pipeline campeão + limiar
 
 # Reprodutibilidade
 SEED = 42

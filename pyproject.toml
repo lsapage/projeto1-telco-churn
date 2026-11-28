@@ -41,3 +41,4 @@ addopts = ["-v", "--tb=short"]
 [tool.taskipy.tasks]
 test = "pytest"
 test-cov = "pytest --cov=telco_churn --cov-report=term-missing"
+train = "python -m telco_churn.train"
