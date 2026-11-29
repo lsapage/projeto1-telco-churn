@@ -42,7 +42,34 @@ addopts = ["-v", "--tb=short"]
 # o bloco que roda o script pela linha de comando não é chamado nos testes
 exclude_also = ["if __name__ == .__main__.:"]
 
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle: erros de estilo (PEP 8)
+    "W",    # pycodestyle: avisos (espaços, quebra de linha final)
+    "F",    # Pyflakes: nomes não definidos, imports sem uso
+    "I",    # isort: ordem dos imports
+    "B",    # flake8-bugbear: armadilhas comuns
+    "C4",   # flake8-comprehensions: comprehensions mais simples
+    "UP",   # pyupgrade: sintaxe moderna do Python 3.12
+    "SIM",  # flake8-simplify: ifs e expressões mais simples
+]
+ignore = [
+    "E501", # linha longa: o formatador quebra o código; texto longo fica a critério
+    "B008", # chamada em valor padrão: o FastAPI usa Depends(...) assim
+]
+
+[tool.ruff.format]
+quote-style = "double"
+
 [tool.taskipy.tasks]
 test = "pytest"
 test-cov = "pytest --cov=telco_churn --cov-report=term-missing"
 train = "python -m telco_churn.train"
+lint = "ruff check ."
+format = "ruff format ."
+check = "ruff check . && ruff format --check . && pytest"
