@@ -1,0 +1,38 @@
+# Integração contínua: a cada push ou pull request na main, o GitHub
+# recria o ambiente do zero e roda o mesmo portão de qualidade usado
+# antes de cada commit (lint, formatação e testes).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# o workflow só lê o repositório; não publica nada
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint, formatação e testes
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v7
+
+      # o setup-uv não publica mais tag de versão maior (@v10): fixar a versão completa
+      - name: Instalar o uv
+        uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      # --locked: falha se o uv.lock não bate com o pyproject (ambiente idêntico ao local)
+      # o grupo notebooks (jupyter, gráficos) não é usado pelos testes
+      - name: Instalar Python 3.12 e dependências
+        run: uv sync --locked --no-group notebooks
+
+      # --no-sync: usa o ambiente do passo anterior, sem reinstalar os grupos padrão
+      - name: Rodar lint, formatação e testes
+        run: uv run --no-sync task check
