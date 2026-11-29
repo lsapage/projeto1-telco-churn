@@ -1,5 +1,7 @@
 # projeto1-telco-churn
 
+[![CI](https://github.com/lsapage/projeto1-telco-churn/actions/workflows/ci.yml/badge.svg)](https://github.com/lsapage/projeto1-telco-churn/actions/workflows/ci.yml)
+
 Tech Challenge da Fase 1 (FIAP — Machine Learning Engineering): pipeline preditivo de churn para uma operadora de telecomunicações, da análise exploratória ao modelo servido via API.
 
 > 🚧 Modelo treinado, avaliado e documentado. API em construção.
@@ -97,5 +99,5 @@ docs/            ML Canvas, registro de experimentos, Model Card
 - [x] Modelagem (Random Forest, MLP, Gradient Boosting), tuning e avaliação no teste
 - [x] Refatoração para `src/`, testes (cobertura de 100%) e ruff
 - [x] Model Card
-- [ ] Integração contínua (GitHub Actions)
+- [x] Integração contínua (GitHub Actions): `uv run task check` a cada push e pull request na `main`
 - [ ] API (FastAPI)
