@@ -4,8 +4,6 @@
 
 Tech Challenge da Fase 1 (FIAP — Machine Learning Engineering): pipeline preditivo de churn para uma operadora de telecomunicações, da análise exploratória ao modelo servido via API.
 
-> 🚧 Modelo treinado, avaliado e documentado. API em construção.
-
 ## Contexto
 Uma operadora está perdendo clientes em ritmo acelerado (26,5% da base cancelou no trimestre). O time de retenção consegue abordar **20% da base por ciclo**; o modelo indica quais clientes priorizar, ordenando a base do maior para o menor risco de cancelamento.
 
@@ -49,6 +47,7 @@ uv sync --all-groups      # dependências do projeto, de desenvolvimento e dos n
 | `uv run task lint` | verifica o código com o ruff |
 | `uv run task format` | formata o código com o ruff |
 | `uv run task check` | lint + formatação + testes, sem alterar arquivos (usar antes de cada commit) |
+| `uv run task api` | sobe a API em `http://127.0.0.1:8000` (documentação interativa em `/docs`) |
 
 O modelo treinado já está versionado em `models/`, então os testes e a API não dependem de treinar antes.
 Os notebooks usam o mesmo ambiente: no VS Code, selecione o interpretador `.venv` do projeto como kernel.
@@ -66,7 +65,34 @@ predict_churn(cliente, artefato)
 `lista_retencao` é `True` quando a probabilidade é maior ou igual ao limiar de 0,551, que separa os 20% de maior risco nos dados de treino.
 
 ### API
-Em construção (FastAPI com `/health` e `/predict`).
+Serviço FastAPI que carrega o modelo uma vez, na subida, e avalia um cliente por requisição.
+
+```bash
+uv run task api      # http://127.0.0.1:8000 · documentação interativa (Swagger) em /docs
+```
+
+| Rota | O que faz |
+|---|---|
+| `GET /health` | indica se o serviço está no ar e se o modelo foi carregado: `{"status": "ok", "modelo_carregado": true}` |
+| `POST /predict` | recebe um cliente e devolve a probabilidade de churn e se ele entra na lista de retenção |
+
+Exemplo, com a API rodando, em outro terminal (o mesmo cliente do exemplo em Python):
+```bash
+curl -X POST http://127.0.0.1:8000/predict \
+  -H "Content-Type: application/json" \
+  -d '{"Tenure Months": 2, "Monthly Charges": 53.85, "Total Charges": 108.15,
+       "Senior Citizen": "No", "Partner": "No", "Dependents": "No",
+       "Phone Service": "Yes", "Multiple Lines": "No", "Internet Service": "DSL",
+       "Online Security": "Yes", "Online Backup": "Yes", "Device Protection": "No",
+       "Tech Support": "No", "Streaming TV": "No", "Streaming Movies": "No",
+       "Contract": "Month-to-month", "Paperless Billing": "Yes", "Payment Method": "Mailed check"}'
+# {"probabilidade_churn":0.337...,"lista_retencao":false}
+```
+O mesmo teste pode ser feito pelo navegador, em `/docs` → `POST /predict` → *Try it out*, que já traz esse cliente preenchido.
+
+- **Entrada:** as 18 colunas do dataset usadas pelo modelo, com os mesmos nomes. Campo ausente, tipo errado ou valor fora do domínio (por exemplo, `"Contract": "Weekly"`) recebe **422**, com a lista de erros, antes de chegar ao modelo.
+- **Sem modelo carregado:** o serviço continua no ar; `/health` responde `"modelo_carregado": false` e `/predict` responde **503**.
+- **Log:** cada requisição registra método, rota, status e tempo de resposta; a resposta traz o cabeçalho `X-Process-Time-Ms`.
 
 ## Estrutura
 ```
@@ -76,6 +102,7 @@ notebooks/       01_eda · 02_baseline · 03_modelagem · 04_tuning
 src/telco_churn/ código produtivo
 models/          modelo final serializado (pipeline + limiar)
 tests/           testes automatizados (pytest)
+.github/         integração contínua (GitHub Actions)
 docs/            ML Canvas, registro de experimentos, Model Card
 ```
 
@@ -87,6 +114,8 @@ docs/            ML Canvas, registro de experimentos, Model Card
 | `evaluate.py` | métricas da lista de retenção (recall, precision e receita no top 20%) |
 | `train.py` | treino do campeão e cálculo do limiar |
 | `predict.py` | carga do modelo e previsão para um cliente |
+| `api/schemas.py` | contrato da API: campos e valores aceitos na entrada, formato da saída (Pydantic) |
+| `api/main.py` | aplicação FastAPI: carga do modelo na subida, log das requisições, `/health` e `/predict` |
 
 ## Convenções
 - **Reprodutibilidade:** seed fixa (`SEED = 42`) em separação, folds e modelos; versões travadas no `uv.lock`.
@@ -100,4 +129,5 @@ docs/            ML Canvas, registro de experimentos, Model Card
 - [x] Refatoração para `src/`, testes (cobertura de 100%) e ruff
 - [x] Model Card
 - [x] Integração contínua (GitHub Actions): `uv run task check` a cada push e pull request na `main`
-- [ ] API (FastAPI)
+- [x] API (FastAPI) com `/health`, `/predict` e testes
+- [ ] Vídeo de apresentação (método STAR)
