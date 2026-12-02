@@ -10,6 +10,7 @@ Detalhes dos experimentos em [`experimentos.md`](experimentos.md); contexto de n
 | Tipo | Regressão Logística (`C=10`) dentro de um `Pipeline` do scikit-learn com o pré-processamento |
 | Saída | probabilidade de cancelamento e a marcação `lista_retencao` (probabilidade ≥ limiar de 0,551) |
 | Artefato | `models/churn_model.joblib`: pipeline + limiar + versão do scikit-learn, gerado por `uv run task train` |
+| Serviço | API FastAPI (`src/telco_churn/api/`): `POST /predict` avalia um cliente por requisição; `GET /health` indica se o modelo foi carregado |
 | Treino | 5.634 clientes (80% da base), `random_state=42` |
 | Ambiente | Python 3.12, scikit-learn 1.9.1, pandas 3.1.1 |
 | Responsável | Leonardo (Tech Challenge Fase 1, FIAP — Machine Learning Engineering) |
@@ -95,7 +96,7 @@ Os grupos são pequenos (222 idosos; cerca de 190 churners por gênero), então 
 - **Revisão humana:** a lista orienta a priorização; a escolha da ação e do canal fica com o time de retenção.
 
 ## 9. Recomendações
-- **Monitorar em produção:** taxa de sinalizados, distribuição das probabilidades e avisos de categoria desconhecida; quando o resultado real chegar (quem cancelou), recalcular AUC, receita @20% e a tabela de fairness.
+- **Monitorar em produção:** taxa de sinalizados, distribuição das probabilidades e, no log da API, tempo de resposta e pedidos recusados (422: campo ausente, tipo errado ou categoria desconhecida); quando o resultado real chegar (quem cancelou), recalcular AUC, receita @20% e a tabela de fairness.
 - **Revisar o limiar** se a capacidade da operação mudar (o limiar só vale para 20%) e a cada novo modelo (ele é recalculado pelo `train.py`).
 - **Retreinar** com dados mais recentes e, na versão de produção, com a base inteira (treino + teste), mantendo a avaliação anterior como referência.
 - **Fairness:** acompanhar o recall por gênero; se a diferença se confirmar, avaliar mitigação (por exemplo, com Fairlearn).
@@ -106,4 +107,5 @@ Os grupos são pequenos (222 idosos; cerca de 190 churners por gênero), então 
 uv sync
 uv run task train    # recria models/churn_model.joblib (AUC 0,848, limiar 0,551)
 uv run task check    # ruff + testes
+uv run task api      # serve o modelo em http://127.0.0.1:8000 (documentação em /docs)
 ```
