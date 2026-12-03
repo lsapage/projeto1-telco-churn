@@ -97,7 +97,6 @@ O mesmo teste pode ser feito pelo navegador, em `/docs` → `POST /predict` → 
 ## Estrutura
 ```
 data/raw/        dados brutos (versionados)
-data/processed/  dados gerados (não versionados)
 notebooks/       01_eda · 02_baseline · 03_modelagem · 04_tuning
 src/telco_churn/ código produtivo
 models/          modelo final serializado (pipeline + limiar)

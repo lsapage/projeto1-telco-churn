@@ -19,10 +19,6 @@ dist/
 htmlcov/
 coverage.xml
 
-# Dados gerados (o bruto em data/raw é versionado)
-data/processed/*
-!data/processed/.gitkeep
-
 # Rastreamento de experimentos (se usarmos MLflow)
 mlruns/
 mlartifacts/
