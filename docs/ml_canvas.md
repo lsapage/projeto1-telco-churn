@@ -1,90 +1,59 @@
 # ML Canvas: previsão de churn (Telco)
 
-Documento da fase de *Business Understanding* (CRISP-DM). Define o problema, quem está envolvido, que decisão o modelo apoia e como mediremos o sucesso, **antes** da modelagem.
+Planejamento do projeto antes da modelagem, na etapa de entendimento do negócio do CRISP-DM: o problema, a decisão que o modelo apoia e como o resultado será medido.
 
-## 1. Proposta de valor
-- **Problema:** a operadora está perdendo clientes em ritmo acelerado (26,5% da base cancelou no trimestre) e não sabe em quem concentrar os esforços de retenção.
-- **Solução:** um modelo que estima, para cada cliente, a **probabilidade de cancelamento** e ordena a base do maior para o menor risco.
-- **Para quem:** time de retenção / CRM, que passa a trabalhar com uma lista priorizada em vez de abordar clientes ao acaso.
-- **Ganho esperado:** com a mesma capacidade operacional, alcançar uma parcela maior da receita que seria perdida com cancelamentos.
+## 1. Problema e proposta de valor
+A operadora perdeu 26,5% dos clientes no último trimestre e não tem um critério para decidir em quem concentrar as ações de retenção. A proposta é estimar a probabilidade de cancelamento de cada cliente e ordenar a base do maior para o menor risco. Com isso, o time de retenção passa a trabalhar com uma lista priorizada em vez de abordar clientes ao acaso, e a mesma capacidade operacional alcança uma parcela maior da receita em risco.
 
-## 2. Stakeholders
-| Papel | Quem | Interesse / envolvimento |
+## 2. Envolvidos
+| Papel | Quem | Envolvimento |
 |---|---|---|
-| Sponsor executivo | Diretoria comercial / de clientes | Reduzir a perda de receita por churn; aprova o projeto |
-| Usuário da previsão | Time de retenção / CRM | Recebe a lista priorizada e executa as campanhas |
-| Especialistas de domínio | Marketing, atendimento | Validam as variáveis e definem as ofertas de retenção |
-| Donos dos dados | TI / engenharia de dados, faturamento | Fornecem e atualizam cadastro, contratos e cobrança |
-| Conformidade | Jurídico / DPO | Garantem uso dos dados conforme a LGPD |
-| Time técnico | Cientista / engenheiro de ML | Constrói, valida, publica e monitora o modelo |
+| Patrocinador | Diretoria comercial | Aprova o projeto e acompanha a perda de receita por churn |
+| Usuário da previsão | Time de retenção / CRM | Recebe a lista e executa as campanhas |
+| Especialistas | Marketing e atendimento | Validam as variáveis e definem as ofertas de retenção |
+| Dados e conformidade | TI, faturamento e jurídico | Fornecem os dados e garantem o uso conforme a LGPD |
 
 ## 3. Tarefa de ML
-- **Tipo:** classificação binária supervisionada.
-- **Alvo:** `Churn Value` (1 = cancelou no trimestre; 0 = permaneceu).
-- **Saída do modelo:** probabilidade de cancelamento (`predict_proba`), usada para **ordenar** os clientes, e a classe 0/1 (`predict`) para um limiar escolhido.
-- **Linha de base:** `DummyClassifier` (piso) e Regressão Logística.
+Classificação binária supervisionada, com alvo `Churn Value` (1 = cancelou no trimestre). A saída usada é a probabilidade de cancelamento, que serve para ordenar os clientes. A Regressão Logística é a linha de base a ser superada; um modelo que atribui a todos a taxa média de churn serve como piso.
 
-## 4. Decisões apoiadas pelo modelo
-- **Capacidade de abordagem:** a operação consegue trabalhar **20% da base** por ciclo (~1.400 clientes), próximo da taxa de churn observada (26,5%).
-- **Regra de decisão:** os 20% de maior probabilidade entram na campanha de retenção.
-- **Ação:** definida pelo negócio (e-mail, contato ativo, oferta, desconto). O modelo entrega **quem** priorizar; **como** abordar fica com o time de retenção.
-- **Frequência:** previsão em lote, a cada ciclo de campanha (ex.: mensal). Previsão individual sob demanda via API.
+## 4. Decisão apoiada
+Como premissa do projeto, considera-se que a operação consegue abordar cerca de 20% da base por ciclo (aproximadamente 1.400 clientes). Esse valor não vem dos dados: é uma hipótese de capacidade, definida próxima da taxa de churn observada, e deve ser validada com o time de retenção. Se a capacidade real for outra, o modelo continua o mesmo; muda apenas o limiar que define quem entra na lista.
+
+Os clientes de maior probabilidade, dentro dessa capacidade, entram na campanha. O modelo indica quem priorizar; o tipo de ação (contato, oferta ou desconto) fica a cargo do time de retenção. A lista é gerada a cada ciclo de campanha, e a consulta de um cliente específico pode ser feita sob demanda.
 
 ## 5. Dados
-- **Fonte:** IBM Telco Customer Churn, versão estendida: 7.043 clientes × 33 variáveis (Califórnia, EUA), em `data/raw/`.
-- **Coleta em produção (hipótese):** cadastro, contratos e faturamento consolidados ao fim de cada trimestre, com o rótulo de churn observado no trimestre seguinte.
-
+Base IBM Telco Customer Churn, versão estendida: 7.043 clientes da Califórnia e 33 colunas, referentes a um trimestre. Em produção, a hipótese é consolidar cadastro, contratos e faturamento ao fim de cada trimestre e observar o cancelamento no trimestre seguinte.
 
 ## 6. Features
-| Grupo | Variáveis |
-|---|---|
-| Demográficas | `Gender`, `Senior Citizen`, `Partner`, `Dependents` |
-| Relacionamento | `Tenure Months`, `Contract`, `Paperless Billing`, `Payment Method` |
-| Serviços | `Phone Service`, `Multiple Lines`, `Internet Service`, `Online Security`, `Online Backup`, `Device Protection`, `Tech Support`, `Streaming TV`, `Streaming Movies` |
-| Financeiras | `Monthly Charges`, `Total Charges` |
-| Geográficas (a decidir na EDA) | `City`, `Zip Code`, `Latitude`, `Longitude` |
+As candidatas cobrem quatro grupos: perfil do cliente (idoso, parceiro, dependentes), relacionamento (tempo de casa, tipo de contrato, forma de pagamento, fatura digital), serviços contratados (telefone, internet e adicionais) e cobranças (mensal e total).
 
-**Excluídas:**
-| Variável | Motivo |
+| Fica de fora | Motivo |
 |---|---|
-| `Churn Label`, `Churn Reason` | Vazamento: são o próprio alvo ou consequência dele |
-| `Churn Score` | Saída de outro modelo (IBM SPSS); seria vazamento |
-| `CLTV` | Estimativa corporativa, não comportamento do cliente |
-| `CustomerID`, `Count`, `Country`, `State`, `Lat Long` | Identificador, constantes ou redundantes |
+| `Churn Label`, `Churn Reason`, `Churn Score` | Vazamento: são o próprio alvo, consequência dele ou saída de outro modelo |
+| `CustomerID`, `Count`, `Country`, `State`, `Lat Long` | Identificador, valores constantes ou informação repetida |
+| `CLTV` | Estimativa da própria empresa, não comportamento do cliente |
+| `City`, `Zip Code`, `Latitude`, `Longitude` | Avaliadas na EDA; descartadas pelo risco de o modelo decorar localidades |
+| `Gender` | Avaliado na EDA, sem relação com o churn; mantido apenas para a auditoria de fairness |
 
 ## 7. Avaliação offline
-**Por que não acurácia:** com 26,5% de churn, um "modelo" que prevê que ninguém sai acerta 73,5% e não encontra nenhum cliente em risco.
+A acurácia não serve como métrica principal: com 26,5% de churn, um modelo que prevê que ninguém cancela acerta 73,5% e não encontra nenhum cliente em risco.
 
-**Métricas técnicas**
-| Métrica | Pergunta que responde | Uso |
-|---|---|---|
-| **AUC-ROC** (principal) | Sorteando um cliente que cancelou e um que ficou, qual a chance de o modelo dar probabilidade maior ao que cancelou? (0,5 = sorteio; 1,0 = perfeito) | Comparar modelos na validação cruzada, sem depender de limiar |
-| Recall no top 20% | De todos que iam cancelar, quantos estão na lista? | Reportar o modelo final |
-| Precision no top 20% | De quem está na lista, quantos iam mesmo cancelar? | Reportar o modelo final |
-| Precision, recall, F1 e matriz de confusão (classe churn) | Desempenho da classificação 0/1 no limiar escolhido | Reportar o modelo final |
+| Métrica | Uso |
+|---|---|
+| AUC-ROC | Principal. Compara os modelos pela qualidade da ordenação, sem depender de limiar |
+| Recall e precision nos 20% de maior risco | Qualidade da lista de retenção |
+| Receita capturada nos 20% de maior risco | Métrica de negócio: fração da receita mensal dos clientes que cancelaram que está na lista |
 
-**Métrica de negócio: % da receita em risco capturada no top 20%**
+Como referência, se os 1.409 clientes da campanha (20% da base) fossem sorteados, todos teriam a mesma chance de entrar na lista. A lista receberia, então, cerca de 20% de cada grupo: dos 1.869 clientes que cancelaram, aproximadamente 374 estariam nela, e o mesmo vale para a receita em risco. Na prática, só 1 em cada 4 clientes abordados de fato cancelaria. O modelo agrega valor na medida em que supera esse sorteio.
 
-```
-receita capturada = Σ Monthly Charges dos churners no top 20%
-                    ─────────────────────────────────────────────
-                    Σ Monthly Charges de todos os churners
-```
+A separação entre treino e teste é estratificada, a escolha do modelo e dos hiperparâmetros é feita por validação cruzada no treino, e o teste é usado uma única vez, no modelo final.
 
-- **Referência:** uma lista aleatória de 20% captura ~20% da receita em risco.
-- **Leitura:** se o modelo capturar 50%, abordar 1 em cada 5 clientes alcança metade da receita que seria perdida, 2,5× mais que escolher ao acaso.
-- **Ligação com a métrica técnica:** quanto melhor a ordenação (AUC), mais churners, e mais receita, entram no topo da lista.
-
-**Protocolo:** separação treino/teste estratificada; escolha de modelos e hiperparâmetros por validação cruzada (`StratifiedKFold`); o conjunto de teste é avaliado uma única vez, no modelo campeão.
-
-## 8. Predição e implantação
-- Pipeline completo (pré-processamento + modelo) salvo em `models/` com `joblib`.
-- API FastAPI: `/health` e `/predict` (devolve probabilidade e classe).
-- Lote por ciclo para gerar a lista da campanha.
+## 8. Implantação
+O pipeline completo (pré-processamento e modelo) é salvo junto com o limiar de decisão e servido por uma API FastAPI, com os endpoints `/health` e `/predict`.
 
 ## 9. Monitoramento e riscos
-- **Monitorar:** distribuição das features (drift), taxa de churn real, AUC e receita capturada a cada ciclo, conforme os rótulos chegam.
-- **Retreino:** quando as métricas caírem de forma consistente ou o perfil da base mudar (novos planos, preços).
-- **LGPD:** dados pessoais usados só para retenção; sem exportar identificadores na saída analítica; acesso restrito.
-- **Fairness:** comparar o desempenho por `Gender` e `Senior Citizen` para evitar tratamento desigual.
-- **Limitações:** dataset de uma única região e de um único trimestre; a ação de retenção pode não representar bem o contexto geral.
+- Acompanhar a cada ciclo a distribuição das variáveis, a taxa real de churn, a AUC e a receita capturada, à medida que os resultados reais chegam.
+- Retreinar o modelo se as métricas caírem de forma consistente ou se o perfil da base mudar (novos planos, preços ou concorrência).
+- Usar os dados apenas para retenção, com acesso restrito, conforme a LGPD.
+- Comparar o desempenho entre gêneros e entre idosos e não idosos, para evitar tratamento desigual.
+- Considerar que os dados vêm de uma única região e de um único trimestre.
