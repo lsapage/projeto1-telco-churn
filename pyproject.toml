@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Tech Challenge Fase 1 (FIAP MLET): predição de churn em telecom com Scikit-Learn"
 readme = "README.md"
 authors = [
-    { name = "Leonardo", email = "leonardo.sapage@gmail.com" }
+    { name = "Leonardo Sapage", email = "leonardo.sapage@gmail.com" }
 ]
 requires-python = ">=3.12"
 dependencies = [
