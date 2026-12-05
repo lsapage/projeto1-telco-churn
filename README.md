@@ -129,4 +129,4 @@ docs/            ML Canvas, registro de experimentos, Model Card
 - [x] Model Card
 - [x] Integração contínua (GitHub Actions): `uv run task check` a cada push e pull request na `main`
 - [x] API (FastAPI) com `/health`, `/predict` e testes
-- [ ] Vídeo de apresentação (método STAR)
+- [x] Vídeo de apresentação (método STAR)
