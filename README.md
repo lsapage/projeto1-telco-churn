@@ -76,7 +76,7 @@ uv run task api      # http://127.0.0.1:8000 · documentação interativa (Swagg
 | `GET /health` | indica se o serviço está no ar e se o modelo foi carregado: `{"status": "ok", "modelo_carregado": true}` |
 | `POST /predict` | recebe um cliente e devolve a probabilidade de churn e se ele entra na lista de retenção |
 
-Exemplo, com a API rodando, em outro terminal (o mesmo cliente do exemplo em Python):
+Exemplo, com a API rodando, em outro terminal (o mesmo cliente do exemplo em Python), em bash (Linux, macOS ou Git Bash):
 ```bash
 curl -X POST http://127.0.0.1:8000/predict \
   -H "Content-Type: application/json" \
@@ -88,6 +88,22 @@ curl -X POST http://127.0.0.1:8000/predict \
        "Contract": "Month-to-month", "Paperless Billing": "Yes", "Payment Method": "Mailed check"}'
 # {"probabilidade_churn":0.337...,"lista_retencao":false}
 ```
+
+No PowerShell (Windows), onde `curl` é um apelido de outro comando, o equivalente é o `Invoke-RestMethod`:
+```powershell
+$cliente = @'
+{"Tenure Months": 2, "Monthly Charges": 53.85, "Total Charges": 108.15,
+ "Senior Citizen": "No", "Partner": "No", "Dependents": "No",
+ "Phone Service": "Yes", "Multiple Lines": "No", "Internet Service": "DSL",
+ "Online Security": "Yes", "Online Backup": "Yes", "Device Protection": "No",
+ "Tech Support": "No", "Streaming TV": "No", "Streaming Movies": "No",
+ "Contract": "Month-to-month", "Paperless Billing": "Yes", "Payment Method": "Mailed check"}
+'@
+
+Invoke-RestMethod -Uri http://127.0.0.1:8000/predict -Method Post -ContentType "application/json" -Body $cliente
+# probabilidade_churn: 0,337...  lista_retencao: False
+```
+
 O mesmo teste pode ser feito pelo navegador, em `/docs` → `POST /predict` → *Try it out*, que já traz esse cliente preenchido.
 
 - **Entrada:** as 18 colunas do dataset usadas pelo modelo, com os mesmos nomes. Campo ausente, tipo errado ou valor fora do domínio (por exemplo, `"Contract": "Weekly"`) recebe **422**, com a lista de erros, antes de chegar ao modelo.
